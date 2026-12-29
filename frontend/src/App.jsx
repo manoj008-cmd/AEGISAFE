@@ -51,6 +51,7 @@ import {
 import {
   acknowledgeIncident,
   API_BASE,
+  DEMO_MODE,
   deleteIncident,
   deleteUpload,
   getAlertsStatus,
@@ -363,6 +364,11 @@ function App() {
   }, [refreshSystemAndStatus, refreshCameras, refreshUploads, refreshSettings]);
 
   useEffect(() => {
+    if (DEMO_MODE) {
+      setWsConnected(false);
+      return undefined;
+    }
+
     const wsUrl = API_BASE.replace(/^http/, "ws") + "/ws/alerts";
     let ws;
     let reconnectTimer;
@@ -653,12 +659,23 @@ function App() {
           hint: "Video Source",
           action: () => handleStopMonitoring(),
         }
-      : {
-          id: "start-webcam",
-          label: "Start Laptop Webcam (#0)",
-          hint: "Video Source",
-          action: () => handleStartSource("webcam", selectedCamera),
-        },
+      : DEMO_MODE
+        ? {
+            id: "start-sample-clip",
+            label: "Play Sample Demo Clip",
+            hint: "Demo Mode",
+            action: () =>
+              handleStartSource(
+                "video_file",
+                selectedVideo || "sample_demo_monitoring.mp4"
+              ),
+          }
+        : {
+            id: "start-webcam",
+            label: "Start Laptop Webcam (#0)",
+            hint: "Video Source",
+            action: () => handleStartSource("webcam", selectedCamera),
+          },
     {
       id: "toggle-overlay",
       label: detectionState.enabled
@@ -791,25 +808,46 @@ function App() {
             <div className="hud-quick-actions">
               <button
                 className="hud-pill primary"
-                disabled={busyAction || !backendOnline}
+                disabled={busyAction || !backendOnline || DEMO_MODE}
                 onClick={() => handleStartSource("webcam", selectedCamera)}
+                title={
+                  DEMO_MODE
+                    ? "Webcam requires Local Mode (FastAPI + OpenCV)"
+                    : "Start laptop webcam"
+                }
               >
-                <Camera size={13} /> Start Webcam
+                <Camera size={13} />{" "}
+                {DEMO_MODE ? "Webcam (Local Only)" : "Start Webcam"}
               </button>
               <button
                 className="hud-pill"
+                disabled={DEMO_MODE}
                 onClick={() => {
                   setSourceTab("ip_camera");
                   setActivePage("Live Monitoring");
                 }}
+                title={
+                  DEMO_MODE
+                    ? "RTSP/IP camera streaming requires Local Mode"
+                    : "Configure IP camera stream"
+                }
               >
-                <Wifi size={13} /> IP Camera (RTSP)
+                <Wifi size={13} />{" "}
+                {DEMO_MODE ? "IP Camera (Local Only)" : "IP Camera (RTSP)"}
               </button>
               <button
                 className="hud-pill"
-                onClick={() => setActivePage("Video Analysis")}
+                onClick={() =>
+                  DEMO_MODE
+                    ? handleStartSource(
+                        "video_file",
+                        selectedVideo || "sample_demo_monitoring.mp4"
+                      )
+                    : setActivePage("Video Analysis")
+                }
               >
-                <Upload size={13} /> Upload Test Video
+                <Upload size={13} />{" "}
+                {DEMO_MODE ? "Play Sample Video" : "Upload Test Video"}
               </button>
             </div>
           )}
@@ -1188,14 +1226,16 @@ function App() {
             </div>
           </div>
           <p className="helper-text">
-            {cameras.length > 0
-              ? `${cameras.length} local camera device(s) detected.`
-              : "No camera auto-detected yet — click Scan or start Camera #0."}
+            {DEMO_MODE
+              ? "Webcam capture requires Local Mode (FastAPI + OpenCV)."
+              : cameras.length > 0
+                ? `${cameras.length} local camera device(s) detected.`
+                : "No camera auto-detected yet — click Scan or start Camera #0."}
           </p>
           <div className="action-row">
             <button
               className="btn btn-primary"
-              disabled={busyAction || !backendOnline}
+              disabled={busyAction || !backendOnline || DEMO_MODE}
               onClick={() => handleStartSource("webcam", selectedCamera)}
             >
               <Play size={15} /> Start Webcam
@@ -1227,13 +1267,19 @@ function App() {
             />
           </div>
           <p className="helper-text">
-            Supports HTTP MJPEG (e.g. Android IP Webcam <code>/video</code>) and
-            RTSP streams.
+            {DEMO_MODE
+              ? "RTSP / IP camera streaming is disabled in Recruiter Demo Mode (requires Local Mode)."
+              : (
+                  <>
+                    Supports HTTP MJPEG (e.g. Android IP Webcam <code>/video</code>) and
+                    RTSP streams.
+                  </>
+                )}
           </p>
           <div className="action-row">
             <button
               className="btn btn-primary"
-              disabled={busyAction || !backendOnline || !ipUrl.trim()}
+              disabled={busyAction || !backendOnline || !ipUrl.trim() || DEMO_MODE}
               onClick={() => handleStartSource("ip_camera", ipUrl.trim())}
             >
               <Play size={15} /> Connect IP Stream
@@ -1261,9 +1307,15 @@ function App() {
                 type="file"
                 accept=".mp4,.avi,.mov,video/mp4,video/x-msvideo,video/quicktime"
                 className="file-input"
+                disabled={DEMO_MODE}
                 onChange={handleFileUpload}
               />
             </div>
+            {DEMO_MODE && (
+              <p className="helper-text">
+                Disabled in Recruiter Demo Mode — choose a prepared sample clip below.
+              </p>
+            )}
             {uploadProgress !== null && (
               <div className="progress-bar">
                 <div
@@ -1408,13 +1460,32 @@ function App() {
             <div className="connection">
               <span
                 className={
-                  backendOnline ? "pulse-dot emerald" : "pulse-dot rose"
+                  DEMO_MODE
+                    ? "pulse-dot emerald"
+                    : backendOnline
+                      ? "pulse-dot emerald"
+                      : "pulse-dot rose"
                 }
               />
-              {backendOnline ? "Backend Online" : "Backend Offline"}
+              {DEMO_MODE
+                ? "Demo Mode (Static)"
+                : backendOnline
+                  ? "Backend Online"
+                  : "Backend Offline"}
             </div>
           </div>
         </header>
+
+        {DEMO_MODE && (
+          <div className="demo-banner">
+            <ShieldCheck size={16} />
+            <span>
+              <strong>RECRUITER DEMO — SAMPLE DATA — NO LIVE AI INFERENCE</strong>
+              {" · "}Static showcase mode (zero localhost calls). Live webcam,
+              RTSP, uploads, and real Email/SMS dispatch run in Local Mode.
+            </span>
+          </div>
+        )}
 
         {feedback && (
           <div className={`feedback-banner ${feedback.type}`}>
@@ -1479,16 +1550,32 @@ function App() {
                   <button
                     className="btn btn-primary"
                     disabled={busyAction || !backendOnline}
-                    onClick={() => handleStartSource("webcam", selectedCamera)}
+                    onClick={() =>
+                      DEMO_MODE
+                        ? handleStartSource(
+                            "video_file",
+                            selectedVideo || "sample_demo_monitoring.mp4"
+                          )
+                        : handleStartSource("webcam", selectedCamera)
+                    }
                   >
-                    <Camera size={14} /> + Connect Camera
+                    {DEMO_MODE ? (
+                      <>
+                        <Play size={14} /> Preview Sample Feed
+                      </>
+                    ) : (
+                      <>
+                        <Camera size={14} /> + Connect Camera
+                      </>
+                    )}
                   </button>
                 )}
                 <button
                   className="btn btn-secondary"
                   onClick={() => setActivePage("Video Analysis")}
                 >
-                  <Upload size={14} /> Upload Video
+                  <Upload size={14} />{" "}
+                  {DEMO_MODE ? "Sample Clips" : "Upload Video"}
                 </button>
               </div>
             </section>
@@ -1538,16 +1625,22 @@ function App() {
               />
               <StatCard
                 index={3}
-                tone={backendOnline ? "emerald" : "alert"}
-                pulse={backendOnline}
-                badge={backendOnline ? "ONLINE" : "OFFLINE"}
+                tone={DEMO_MODE ? "amber" : backendOnline ? "emerald" : "alert"}
+                pulse={!DEMO_MODE && backendOnline}
+                badge={
+                  DEMO_MODE ? "DEMO" : backendOnline ? "ONLINE" : "OFFLINE"
+                }
                 icon={<Activity size={18} />}
                 title="System Status"
-                value={backendOnline ? "Online" : "Offline"}
+                value={
+                  DEMO_MODE ? "Demo Mode" : backendOnline ? "Online" : "Offline"
+                }
                 subtitle={
-                  monitoring.monitoring
-                    ? `Streaming (${monitoring.resolution || "--"})`
-                    : "FastAPI + WebSocket"
+                  DEMO_MODE
+                    ? "Static sample fixtures (No backend)"
+                    : monitoring.monitoring
+                      ? `Streaming (${monitoring.resolution || "--"})`
+                      : "FastAPI + WebSocket"
                 }
               />
             </section>
@@ -1692,7 +1785,13 @@ function App() {
                   </span>
                   <span>
                     WebSocket:{" "}
-                    <strong>{wsConnected ? "Connected" : "Reconnecting"}</strong>
+                    <strong>
+                      {DEMO_MODE
+                        ? "Disabled (Demo)"
+                        : wsConnected
+                          ? "Connected"
+                          : "Reconnecting"}
+                    </strong>
                   </span>
                   <span>
                     Email:{" "}
@@ -1765,7 +1864,13 @@ function App() {
                   </span>
                   <span>
                     WebSocket:{" "}
-                    <strong>{wsConnected ? "Connected" : "Reconnecting"}</strong>
+                    <strong>
+                      {DEMO_MODE
+                        ? "Disabled (Demo)"
+                        : wsConnected
+                          ? "Connected"
+                          : "Reconnecting"}
+                    </strong>
                   </span>
                   <span>
                     Email:{" "}
@@ -1822,8 +1927,15 @@ function App() {
                   type="file"
                   accept=".mp4,.avi,.mov,video/mp4,video/x-msvideo,video/quicktime"
                   className="file-input"
+                  disabled={DEMO_MODE}
                   onChange={handleFileUpload}
                 />
+                {DEMO_MODE && (
+                  <p className="helper-text">
+                    Video uploads are disabled in Recruiter Demo Mode. Play any
+                    prepared sample clip below.
+                  </p>
+                )}
                 {uploadProgress !== null && (
                   <div className="progress-bar">
                     <div
@@ -2247,8 +2359,16 @@ function App() {
             <section className="panel" style={{ marginBottom: "20px" }}>
               <div className="panel-header">
                 <h3>Alert Validation & Threshold Settings</h3>
-                <span className="status-pill normal">SQLITE PERSISTED</span>
+                <span className="status-pill normal">
+                  {DEMO_MODE ? "READ-ONLY DEMO" : "SQLITE PERSISTED"}
+                </span>
               </div>
+              {DEMO_MODE && (
+                <p className="helper-text" style={{ marginBottom: "12px" }}>
+                  Disabled in Recruiter Demo Mode — threshold editing persists
+                  only in Local Mode.
+                </p>
+              )}
               <form className="settings-form" onSubmit={handleSaveAlertSettings}>
                 <label className="checkbox-row">
                   <input
@@ -2378,9 +2498,11 @@ function App() {
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={busyAction || !backendOnline}
+                    disabled={busyAction || !backendOnline || DEMO_MODE}
                   >
-                    Save Alert Settings
+                    {DEMO_MODE
+                      ? "Save Disabled in Demo Mode"
+                      : "Save Alert Settings"}
                   </button>
                 </div>
               </form>
@@ -2391,8 +2513,16 @@ function App() {
                 <h3>
                   <Bell size={19} /> Email (SMTP) & SMS (TextBee) Notifications
                 </h3>
-                <span className="status-pill normal">PHASE 7</span>
+                <span className="status-pill normal">
+                  {DEMO_MODE ? "READ-ONLY DEMO" : "PHASE 7"}
+                </span>
               </div>
+              {DEMO_MODE && (
+                <p className="helper-text" style={{ marginBottom: "12px" }}>
+                  Disabled in Recruiter Demo Mode — real SMTP emails, TextBee
+                  SMS sending, and credential changes require Local Mode.
+                </p>
+              )}
               <form
                 className="settings-form"
                 onSubmit={handleSaveNotificationSettings}
@@ -2558,25 +2688,29 @@ function App() {
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={busyAction || !backendOnline}
+                    disabled={busyAction || !backendOnline || DEMO_MODE}
                   >
-                    Save Notification Settings
+                    {DEMO_MODE
+                      ? "Save Disabled in Demo Mode"
+                      : "Save Notification Settings"}
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    disabled={busyAction || !backendOnline}
+                    disabled={busyAction || !backendOnline || DEMO_MODE}
                     onClick={() => handleTestNotification("email")}
                   >
-                    <Mail size={14} /> Send Test Email
+                    <Mail size={14} />{" "}
+                    {DEMO_MODE ? "Test Email (Disabled)" : "Send Test Email"}
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    disabled={busyAction || !backendOnline}
+                    disabled={busyAction || !backendOnline || DEMO_MODE}
                     onClick={() => handleTestNotification("sms")}
                   >
-                    <MessageSquare size={14} /> Send Test SMS
+                    <MessageSquare size={14} />{" "}
+                    {DEMO_MODE ? "Test SMS (Disabled)" : "Send Test SMS"}
                   </button>
                 </div>
               </form>
