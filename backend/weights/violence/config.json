@@ -1,0 +1,15 @@
+{
+  "model_name": "Aleris Violence Detector",
+  "architecture": "X3D-M + ResNet18 Fusion",
+  "framework": "PyTorch",
+  "task": "Video Violence Detection",
+  "num_classes": 2,
+  "id2label": {
+    "0": "Non-Violent",
+    "1": "Violent"
+  },
+  "label2id": {
+    "Non-Violent": 0,
+    "Violent": 1
+  }
+}

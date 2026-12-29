@@ -1,0 +1,13 @@
+{
+  "model_name": "Human Fall Detection (YOLOv11)",
+  "model_repo": "melihuzunoglu/human-fall-detection",
+  "weights_file": "fall_detection_yolo11.pt",
+  "architecture": "YOLOv11n Object Detection (Ultralytics)",
+  "license": "AGPL-3.0",
+  "imgsz": 640,
+  "id2label": {
+    "0": "Fallen",
+    "1": "Sitting",
+    "2": "Standing"
+  }
+}

@@ -1,0 +1,37 @@
+# Python / Virtualenv
+backend/venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# SQLite database & sensitive local config (SMTP/TextBee credentials)
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+
+# Runtime uploads and captured evidence
+backend/uploads/*
+backend/evidence/images/*
+backend/evidence/videos/*
+sample_videos/*.mp4
+sample_videos/*.avi
+sample_videos/*.mov
+
+# Large pretrained model binaries (configs kept in repo)
+backend/weights/**/*.pt
+backend/weights/*.pt
+backend/weights/**/*.onnx
+backend/weights/*.onnx
+
+# Node / Frontend build
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+{
+  "num_frames": 16,
+  "image_size": 224,
+  "channels": 3,
+  "input_format": "B,T,C,H,W"
+}
