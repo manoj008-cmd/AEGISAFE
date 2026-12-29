@@ -1,0 +1,33 @@
+# Python & local environments
+backend/venv/
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+
+# Local SQLite database & credentials
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+
+# Runtime media & local binary weights (fetched during Docker build)
+backend/uploads/*
+backend/evidence/images/*
+backend/evidence/videos/*
+backend/weights/**/*.pt
+backend/weights/*.pt
+backend/weights/**/*.onnx
+backend/weights/*.onnx
+sample_videos/*.mp4
+sample_videos/*.avi
+sample_videos/*.mov
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Git & OS
+.git/
+.DS_Store
+Thumbs.db

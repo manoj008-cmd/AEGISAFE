@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import datetime
+import os
 
 import cv2
 import torch
@@ -44,7 +45,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# React frontend connection (supports localhost / 127.0.0.1 on any Vite port)
+# React frontend connection (local dev + Vercel / Hugging Face Spaces origins)
+extra_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -52,8 +58,9 @@ app.add_middleware(
         "http://localhost:5174",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:5174",
+        *extra_origins,
     ],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=r"^https?://((localhost|127\.0\.0\.1)(:\d+)?|[\w-]+\.vercel\.app|[\w-]+\.hf\.space)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

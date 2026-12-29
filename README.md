@@ -1,3 +1,13 @@
+---
+title: AegisSafe
+emoji: 🛡️
+colorFrom: yellow
+colorTo: gray
+sdk: docker
+app_port: 7860
+short_description: Real-time AI Violence & Fall Detection API
+---
+
 # AegisSafe — AI-Based Violence & Distress Monitoring
 
 A modular, real-time safety surveillance application built with **React + Vite**, **FastAPI**, **PyTorch**, **Ultralytics YOLO11n + ByteTrack**, **ONNX Runtime**, **OpenCV**, and **SQLite**, optimized for Windows + NVIDIA GTX 1650 (4 GB VRAM, 8 GB RAM).

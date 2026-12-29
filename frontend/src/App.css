@@ -357,25 +357,6 @@ nav {
   color: #fca5a5;
 }
 
-.demo-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 16px;
-  border-radius: 10px;
-  margin-bottom: 18px;
-  font-size: 12.5px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  border-left: 4px solid var(--accent-primary);
-  color: #fde68a;
-}
-
-.demo-banner svg {
-  color: var(--accent-primary);
-  flex-shrink: 0;
-}
-
 .welcome {
   background-color: var(--bg-surface);
   background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);

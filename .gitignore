@@ -13,7 +13,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
-!frontend/.env.production
 
 # Runtime uploads and captured evidence
 backend/uploads/*
