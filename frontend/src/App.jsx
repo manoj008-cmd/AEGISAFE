@@ -246,6 +246,8 @@ function App() {
   const [streamError, setStreamError] = useState(false);
 
   const fileInputRef = useRef(null);
+  const inFlightRefreshRef = useRef(false);
+  const pollTickRef = useRef(0);
 
   const refreshIncidents = useCallback(async () => {
     try {
@@ -259,41 +261,44 @@ function App() {
     }
   }, [incidentFilterStatus, incidentFilterType]);
 
-  const refreshSystemAndStatus = useCallback(async () => {
+  const refreshSystemAndStatus = useCallback(async (forceFull = true) => {
+    if (inFlightRefreshRef.current) return;
+    inFlightRefreshRef.current = true;
+    const includeHeavy = forceFull || pollTickRef.current % 3 === 0;
+    pollTickRef.current += 1;
+
     try {
-      const [
-        sysData,
-        statusData,
-        detData,
-        vioData,
-        disData,
-        alStatus,
-        incData,
-        healthData,
-        analyticsData,
-      ] = await Promise.all([
-        getSystemInfo(),
-        getMonitoringStatus(),
-        getDetections(),
-        getViolenceStatus(),
-        getDistressStatus(),
-        getAlertsStatus(),
-        getIncidents({
-          status: incidentFilterStatus,
-          incident_type: incidentFilterType,
-        }),
-        getSystemHealth(),
-        getAnalyticsSummary(7),
-      ]);
-      setSystem(sysData);
+      const [statusData, detData, vioData, disData, alStatus] =
+        await Promise.all([
+          getMonitoringStatus(),
+          getDetections(),
+          getViolenceStatus(),
+          getDistressStatus(),
+          getAlertsStatus(),
+        ]);
+
       setMonitoring(statusData);
       setDetectionState(detData);
       setViolenceState(vioData);
       setDistressState(disData);
       setAlertsStatus(alStatus);
-      setIncidentsState(incData);
-      setSystemHealth(healthData);
-      setAnalytics(analyticsData);
+
+      if (includeHeavy) {
+        const [sysData, incData, healthData, analyticsData] = await Promise.all([
+          getSystemInfo(),
+          getIncidents({
+            status: incidentFilterStatus,
+            incident_type: incidentFilterType,
+          }),
+          getSystemHealth(),
+          getAnalyticsSummary(7),
+        ]);
+        setSystem(sysData);
+        setIncidentsState(incData);
+        setSystemHealth(healthData);
+        setAnalytics(analyticsData);
+      }
+
       setTelemetryHistory((prev) => [
         ...prev.slice(-19),
         {
@@ -309,6 +314,8 @@ function App() {
       setBackendOnline(true);
     } catch {
       setBackendOnline(false);
+    } finally {
+      inFlightRefreshRef.current = false;
     }
   }, [incidentFilterStatus, incidentFilterType]);
 
@@ -410,8 +417,20 @@ function App() {
   }, [refreshIncidents]);
 
   useEffect(() => {
-    const intervalMs = monitoring.monitoring ? 1000 : 4000;
-    const interval = setInterval(refreshSystemAndStatus, intervalMs);
+    const isLocalBackend = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
+      API_BASE
+    );
+    const intervalMs = monitoring.monitoring
+      ? isLocalBackend
+        ? 1200
+        : 2500
+      : isLocalBackend
+        ? 4000
+        : 6000;
+    const interval = setInterval(
+      () => refreshSystemAndStatus(false),
+      intervalMs
+    );
     return () => clearInterval(interval);
   }, [monitoring.monitoring, refreshSystemAndStatus]);
 

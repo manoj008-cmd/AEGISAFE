@@ -5,6 +5,8 @@ import threading
 import time
 from typing import Optional
 
+import torch
+
 from app.detection.pipeline import DetectionPipeline, detection_pipeline
 from app.detection.violence_classifier import ViolenceClassifier, ViolencePrediction
 from app.video.source_manager import VideoSourceManager
@@ -71,13 +73,17 @@ class ViolencePipeline:
         self,
         classifier: Optional[ViolenceClassifier] = None,
         person_pipeline: Optional[DetectionPipeline] = None,
-        eval_interval_sec: float = 1.0,
+        eval_interval_sec: Optional[float] = None,
         min_clip_frames: int = 16,
         person_grace_sec: float = 2.5,
     ) -> None:
         self.classifier = classifier or ViolenceClassifier()
         self.person_pipeline = person_pipeline or detection_pipeline
-        self.eval_interval_sec = eval_interval_sec
+        self.eval_interval_sec = (
+            eval_interval_sec
+            if eval_interval_sec is not None
+            else (1.0 if torch.cuda.is_available() else 2.5)
+        )
         self.min_clip_frames = min_clip_frames
         self.person_grace_sec = person_grace_sec
 

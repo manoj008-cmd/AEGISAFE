@@ -9,6 +9,7 @@ from typing import Literal, Union
 import uuid
 
 import cv2
+import torch
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
@@ -244,7 +245,7 @@ async def video_stream(request: Request):
     async def mjpeg_generator():
         last_raw_id = 0
         last_annotated_seq = 0
-        min_interval = 1.0 / 25.0
+        min_interval = 1.0 / (25.0 if torch.cuda.is_available() else 10.0)
         last_sent = 0.0
         while video_manager.is_monitoring():
             if await request.is_disconnected():

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import threading
 import time
@@ -101,7 +102,7 @@ class ViolenceClassifier:
                         f"Violence ONNX weights not found at {self.onnx_path}"
                     )
                 opts = ort.SessionOptions()
-                opts.intra_op_num_threads = 4
+                opts.intra_op_num_threads = max(1, min(2, os.cpu_count() or 1))
                 opts.inter_op_num_threads = 1
                 self._session = ort.InferenceSession(
                     str(self.onnx_path),

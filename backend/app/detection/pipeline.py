@@ -16,10 +16,14 @@ class DetectionPipeline:
     def __init__(
         self,
         tracker: Optional[PersonTracker] = None,
-        jpeg_quality: int = 80,
+        jpeg_quality: Optional[int] = None,
     ) -> None:
         self.tracker = tracker or PersonTracker()
-        self.jpeg_quality = jpeg_quality
+        self.is_cpu = self.tracker.device == "cpu"
+        self.jpeg_quality = (
+            jpeg_quality if jpeg_quality is not None else (65 if self.is_cpu else 80)
+        )
+        self._cpu_min_cycle_sec = 0.25 if self.is_cpu else 0.0
 
         self._source_manager: Optional[VideoSourceManager] = None
         self._lock = threading.RLock()
@@ -187,6 +191,11 @@ class DetectionPipeline:
                     self._annotated_seq += 1
                     self._annotated_jpeg = jpeg_bytes
                     self._frame_condition.notify_all()
+
+            if self._cpu_min_cycle_sec > 0:
+                remaining = self._cpu_min_cycle_sec - (time.perf_counter() - t0)
+                if remaining > 0.01:
+                    self._stop_event.wait(remaining)
 
         with self._lock:
             self._tracking_active = False

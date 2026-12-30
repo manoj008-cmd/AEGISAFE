@@ -5,6 +5,8 @@ import threading
 import time
 from typing import Optional
 
+import torch
+
 from app.detection.distress_analyzer import DistressAnalyzer
 from app.detection.pipeline import DetectionPipeline, detection_pipeline
 from app.video.source_manager import VideoSourceManager
@@ -87,12 +89,16 @@ class DistressPipeline:
         self,
         analyzer: Optional[DistressAnalyzer] = None,
         person_pipeline: Optional[DetectionPipeline] = None,
-        eval_interval_sec: float = 0.5,
+        eval_interval_sec: Optional[float] = None,
         person_grace_sec: float = 2.5,
     ) -> None:
         self.analyzer = analyzer or DistressAnalyzer()
         self.person_pipeline = person_pipeline or detection_pipeline
-        self.eval_interval_sec = eval_interval_sec
+        self.eval_interval_sec = (
+            eval_interval_sec
+            if eval_interval_sec is not None
+            else (0.5 if torch.cuda.is_available() else 1.5)
+        )
         self.person_grace_sec = person_grace_sec
 
         self.validator = TemporalDistressValidator()

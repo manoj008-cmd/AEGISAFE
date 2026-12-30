@@ -50,17 +50,16 @@ class PersonTracker:
     def __init__(
         self,
         weights_path: Path = DEFAULT_YOLO_WEIGHTS,
-        imgsz: int = 640,
+        imgsz: Optional[int] = None,
         conf: float = 0.35,
         tracker_config: str = "bytetrack.yaml",
     ) -> None:
         self.weights_path = Path(weights_path)
-        self.imgsz = imgsz
-        self.conf = conf
-        self.tracker_config = tracker_config
-
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
         self.use_half = self.device.startswith("cuda")
+        self.imgsz = imgsz if imgsz is not None else (640 if self.use_half else 320)
+        self.conf = conf
+        self.tracker_config = tracker_config
 
         self._model_lock = threading.Lock()
         self._model: Optional[YOLO] = None
