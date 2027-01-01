@@ -8,7 +8,7 @@
 
 ## Directory Layout
 ```text
-f:\LETS TRYY\
+AEGISAFE\
 ├── backend\
 │   ├── app\
 │   │   ├── alerts\        # AlertValidationEngine, evidence capture, SMTP/TextBee notifier
@@ -32,7 +32,7 @@ f:\LETS TRYY\
 
 ### 1. Start the FastAPI Backend (Port 8000)
 ```powershell
-cd "f:\LETS TRYY\backend"
+cd backend
 .\venv\Scripts\Activate.ps1
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
@@ -41,7 +41,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ### 2. Start the React Frontend (Port 5173)
 ```powershell
-cd "f:\LETS TRYY\frontend"
+cd frontend
 npm run dev -- --port 5173
 ```
 - Dashboard: `http://localhost:5173/`
@@ -54,9 +54,9 @@ npm run dev -- --port 5173
 
 ## Running Tests & Production Build
 ```powershell
-cd "f:\LETS TRYY\backend"
+cd backend
 .\venv\Scripts\python.exe -m pytest -v tests\
 
-cd "f:\LETS TRYY\frontend"
+cd ..\frontend
 npm run build
 ```
